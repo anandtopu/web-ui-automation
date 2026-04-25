@@ -1,0 +1,11 @@
+services:
+  tests:
+    build: .
+    image: web-ui-automation:latest
+    environment:
+      - ENV=ci
+      - HEADLESS=true
+      - BASE_URL=https://www.saucedemo.com
+    volumes:
+      - ./reports:/app/reports
+    # Override the default smoke run with: docker compose run tests -m regression

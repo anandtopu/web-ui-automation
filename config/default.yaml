@@ -1,0 +1,41 @@
+# Default config — env-specific files override these keys.
+# Loaded by src/framework/core/config.py.
+
+app:
+  base_url: "https://www.saucedemo.com"
+  name: "SauceDemo"
+
+browser:
+  name: "chromium"          # chromium | firefox | webkit
+  headless: true
+  slow_mo: 0                # ms between Playwright actions, useful when debugging
+  viewport:
+    width: 1440
+    height: 900
+  locale: "en-US"
+  timezone: "UTC"
+  ignore_https_errors: false
+
+timeouts:
+  default_ms: 10000         # global Playwright action timeout
+  navigation_ms: 30000      # page.goto / page.wait_for_url
+  expect_ms: 5000           # default for `expect(...).to_*`
+
+artifacts:
+  screenshots_dir: "reports/screenshots"
+  videos_dir: "reports/videos"
+  traces_dir: "reports/traces"
+
+users:
+  standard:
+    username: "standard_user"
+    password: "secret_sauce"
+  locked_out:
+    username: "locked_out_user"
+    password: "secret_sauce"
+  problem:
+    username: "problem_user"
+    password: "secret_sauce"
+  performance_glitch:
+    username: "performance_glitch_user"
+    password: "secret_sauce"

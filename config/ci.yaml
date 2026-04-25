@@ -1,0 +1,8 @@
+# CI profile — overrides default.yaml when ENV=ci. Strict timeouts, headless.
+browser:
+  headless: true
+  slow_mo: 0
+
+timeouts:
+  default_ms: 10000
+  navigation_ms: 30000

@@ -1,0 +1,7 @@
+# Dev profile — overrides default.yaml when ENV=dev.
+browser:
+  headless: false
+  slow_mo: 50
+
+timeouts:
+  default_ms: 15000

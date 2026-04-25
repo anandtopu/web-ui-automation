@@ -1,0 +1,8 @@
+case_id,first_name,last_name,postal_code,expected_outcome,notes
+CHK-001,John,Doe,90210,success,Standard happy path
+CHK-002,Jane,Smith,SW1A1AA,success,UK postcode (alphanumeric)
+CHK-003,Émile,Zola,75001,success,Unicode first name
+CHK-004,,Smith,90210,error_first_name,Missing first name
+CHK-005,Jane,,90210,error_last_name,Missing last name
+CHK-006,Jane,Smith,,error_postal_code,Missing postal code
+CHK-007,A,B,1,success,Minimum-length boundary

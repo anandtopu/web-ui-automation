@@ -1,0 +1,133 @@
+[project]
+name = "web-ui-automation"
+version = "0.1.0"
+description = "End-to-end Python web UI test automation framework with Playwright + pytest, designed to bring a Java automation engineer to productivity in one week."
+authors = [
+    { name = "Automation Team" }
+]
+readme = "README.md"
+requires-python = ">=3.11,<4.0"
+license = { text = "MIT" }
+
+# ---------------------------------------------------------------------------
+# Runtime + test dependencies (installed via `uv sync` or `uv pip install -e .`)
+# ---------------------------------------------------------------------------
+# Java analogue: think of this block as your Maven/Gradle <dependencies>.
+# Versions are pinned by the lockfile (uv.lock), not here, so we stay flexible.
+# ---------------------------------------------------------------------------
+dependencies = [
+    "playwright>=1.47",
+    "pytest>=8.2",
+    "pytest-playwright>=0.5",
+    "pytest-xdist>=3.6",            # parallel execution (-n auto)
+    "pytest-rerunfailures>=14.0",   # flaky-test retries
+    "pytest-html>=4.1",             # standalone HTML report (no server)
+    "pytest-metadata>=3.1",         # extra metadata in reports
+    "pytest-base-url>=2.1",         # --base-url CLI override
+    "allure-pytest>=2.13",          # Allure reporting integration
+    "pyyaml>=6.0",                  # YAML config files
+    "python-dotenv>=1.0",           # .env loader
+    "pydantic>=2.7",                # typed config / data validation
+    "pydantic-settings>=2.3",       # env-based config
+    "openpyxl>=3.1",                # Excel test data (optional)
+    "tenacity>=9.0",                # retry decorators for flaky internals
+    "rich>=13.7",                   # nice console logging
+    "structlog>=24.1",              # structured logging
+    "faker>=26.0",                  # synthetic test data
+    "requests>=2.32",               # for API setup/teardown helpers
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.5",                    # linter + formatter (think Checkstyle + Spotless)
+    "mypy>=1.10",                   # static type checker
+    "pre-commit>=3.7",              # git hooks
+    "types-pyyaml",
+    "types-requests",
+]
+
+# ---------------------------------------------------------------------------
+# Build backend
+# ---------------------------------------------------------------------------
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/framework"]
+
+# ---------------------------------------------------------------------------
+# pytest configuration
+# Java analogue: surefire/failsafe config in pom.xml + testng.xml.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-ra",                              # show short summary for all non-pass outcomes
+    "--strict-markers",                 # unknown @pytest.mark.* fails fast
+    "--strict-config",
+    "--tb=short",                       # tracebacks: long|short|line|native|no
+    "--showlocals",
+    "--color=yes",
+    "--html=reports/pytest-html/report.html",
+    "--self-contained-html",
+    "--alluredir=reports/allure-results",
+    "--clean-alluredir",
+    # Playwright-specific (from pytest-playwright)
+    "--screenshot=only-on-failure",
+    "--video=retain-on-failure",
+    "--tracing=retain-on-failure",
+]
+markers = [
+    "smoke: critical happy-path tests, run on every commit",
+    "regression: full regression suite",
+    "ui: web UI tests",
+    "data_driven: parametrized data-driven scenarios",
+    "slow: tests >10s; excluded from smoke",
+    "flaky: known-flaky, auto-retried",
+]
+log_cli = true
+log_cli_level = "INFO"
+log_cli_format = "%(asctime)s [%(levelname)8s] %(name)s: %(message)s"
+log_cli_date_format = "%Y-%m-%d %H:%M:%S"
+
+# ---------------------------------------------------------------------------
+# Ruff (linter + formatter, replaces flake8/isort/black)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",      # pycodestyle + pyflakes
+    "I",                # isort
+    "B",                # flake8-bugbear
+    "UP",               # pyupgrade
+    "SIM",              # flake8-simplify
+    "PL",               # pylint subset
+    "RUF",              # ruff-specific
+]
+ignore = [
+    "PLR0913",          # too many args (POMs legitimately have many)
+    "E501",             # line length (handled by formatter)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]  # magic numbers OK in tests
+
+# ---------------------------------------------------------------------------
+# mypy (think: SpotBugs/ErrorProne for types)
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+files = ["src", "tests"]

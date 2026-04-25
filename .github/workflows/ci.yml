@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # -----------------------------------------------------------------
+  # Lint + type-check — fail fast before running browsers
+  # -----------------------------------------------------------------
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - run: uv sync --extra dev
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Format check
+        run: uv run ruff format --check .
+      - name: mypy
+        run: uv run mypy
+
+  # -----------------------------------------------------------------
+  # Test matrix — three browsers in parallel, sharded
+  # -----------------------------------------------------------------
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install Python deps
+        run: uv sync
+
+      - name: Install Playwright browsers
+        run: uv run playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run tests
+        env:
+          ENV: ci
+        run: |
+          uv run pytest \
+            -m "smoke or regression" \
+            --browser ${{ matrix.browser }} \
+            -n auto \
+            --reruns 1 --reruns-delay 2 \
+            --shard ${{ matrix.shard }}/2 \
+            --tb=short
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.browser }}-shard${{ matrix.shard }}
+          path: reports/allure-results
+          retention-days: 7
+
+      - name: Upload pytest-html report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-html-${{ matrix.browser }}-shard${{ matrix.shard }}
+          path: reports/pytest-html
+          retention-days: 7
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-${{ matrix.browser }}-shard${{ matrix.shard }}
+          path: |
+            reports/traces
+            test-results
+          retention-days: 7
+
+  # -----------------------------------------------------------------
+  # Aggregate Allure results from all matrix jobs and publish to gh-pages
+  # -----------------------------------------------------------------
+  publish-allure:
+    needs: test
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all allure-results artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: aggregated
+          merge-multiple: true
+
+      - name: Get history from gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages
+        continue-on-error: true
+
+      - name: Generate Allure report
+        uses: simple-elf/allure-report-action@v1.9
+        with:
+          allure_results: aggregated
+          allure_history: allure-history
+          gh_pages: gh-pages
+          keep_reports: 20
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history

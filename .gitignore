@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# uv / Poetry / pip
+uv.lock.bak
+.pdm-python
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.cache/
+
+# Reports & artifacts
+reports/
+allure-results/
+allure-report/
+playwright-report/
+test-results/
+screenshots/
+videos/
+traces/
+*.zip
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# mypy / ruff caches
+.mypy_cache/
+.ruff_cache/
+
+# Node (Playwright sometimes leaves these)
+node_modules/
