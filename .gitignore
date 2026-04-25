@@ -56,3 +56,4 @@ Thumbs.db
 
 # Node (Playwright sometimes leaves these)
 node_modules/
+.claude
